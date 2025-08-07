@@ -559,7 +559,7 @@ check_challenge_completion() { # checks with the ACME server if our challenge is
       err_detail=$(echo "$response" | grep "detail")
       error_exit "$domain:Verify error:$status:$err_detail"
     fi
-    debug "sleep 5 secs before testing verify again"
+    debug "sleep $ACME_RESPONSE_PENDING_WAIT secs before testing verify again"
     sleep "$ACME_RESPONSE_PENDING_WAIT"
   done
   return 0
@@ -1888,6 +1888,11 @@ get_certificate() { # get certificate for csr, if all domains validated.
       # tidy up
       rm -f "$cert_to_check"
     fi
+
+    # NOTE: Fix By Mixon
+    # This is needed because some CAs (e.g. Let's Encrypt) return empty lines in the certificate chain
+    # which causes issues with some applications (e.g. nginx) that require a valid certificate
+    sed -i '/^[[:space:]]*$/d' "$gc_fullchain"
 
     awk -v CERT_FILE="$gc_certfile" -v CA_CERT="$gc_cafile" 'BEGIN {outfile=CERT_FILE} split_after==1 {outfile=CA_CERT;split_after=0} /-----END CERTIFICATE-----/ {split_after=1} {print > outfile}' "$gc_fullchain"
     if [[ "$FULL_CHAIN_INCLUDE_ROOT" == "true" ]]; then
